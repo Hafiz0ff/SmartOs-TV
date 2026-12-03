@@ -166,12 +166,11 @@ def get_playlist_by_slug(slug: str) -> tuple[str, list[dict[str, str]]] | None:
 
 def make_channel_item(ch: dict[str, str]) -> dict[str, Any]:
     raw_url = ch["url"]
-    # Proxy HLS playlists/streams through localhost for CORS safety in WKWebView
     proxied = f"{BASE_URL}/proxy?url={urllib.parse.quote(raw_url, safe='')}"
     action = f"video:{proxied}"
     item: dict[str, Any] = {
         "title": ch["name"],
-        "label": ch["group"],
+        "titleFooter": ch["group"],
         "playerLabel": ch["name"],
         "action": action,
         "properties": {
@@ -243,7 +242,7 @@ def get_justwatch_releases() -> list[dict[str, Any]]:
                 if backdrops:
                     raw_b = backdrops[0].get("backdropUrl") or ""
                     if raw_b:
-                        img = "https://images.justwatch.com" + raw_b.replace("{profile}", "s718").replace("{format}", "jpg")
+                        img = "https://images.justwatch.com" + raw_b.replace("{profile}", "s640").replace("{format}", "jpg")
                 score = (c.get("scoring") or {}).get("imdbScore")
                 year = c.get("originalReleaseYear") or ""
                 desc = (c.get("shortDescription") or "").strip()
@@ -466,7 +465,7 @@ def build_releases_json() -> dict[str, Any]:
         "background": f"{BASE_URL}/assets/wallpapers/002.jpg",
         "template": {
             "type": "separate",
-            "layout": "0,0,4,3",
+            "layout": "0,0,3,2",
             "imageFiller": "cover",
             "color": "msx-glass",
         },
@@ -521,17 +520,17 @@ def build_release_detail_json(title: str) -> dict[str, Any]:
 
 def build_apps_json() -> dict[str, Any]:
     services = [
-        ("VK Видео", "https://vkvideo.ru", "custom_vk_banner.png", "Фильмы, шоу и каналы ВКонтакте"),
-        ("YouTube", "https://www.youtube.com", "custom_yt_banner.png", "Видеохостинг YouTube"),
-        ("Иви", "https://www.ivi.ru", "", "Онлайн-кинотеатр Иви"),
-        ("Кинопоиск", "https://hd.kinopoisk.ru", "", "Фильмы и сериалы Кинопоиск"),
-        ("Rutube", "https://rutube.ru", "", "Российский видеохостинг Rutube"),
-        ("HDRezka", "https://hdrezka.ag", "custom_hdrezka_banner.png", "Каталог фильмов и сериалов"),
-        ("ZONA", "https://w140.zona.plus", "custom_zona_banner.png", "Фильмы и сериалы ZONA"),
-        ("IPTV на Mac", f"menu:{BASE_URL}/msx/iptv/tv.json", "custom_iptv_banner.png", "Открыть телеканалы"),
+        ("VK Видео", "https://vkvideo.ru", "custom_vk_banner.png", "Видео ВКонтакте", "play-circle-filled"),
+        ("YouTube", "https://www.youtube.com", "custom_yt_banner.png", "Видеохостинг", "ondemand-video"),
+        ("Иви", "https://www.ivi.ru", "", "Онлайн-кинотеатр", "movie"),
+        ("Кинопоиск", "https://hd.kinopoisk.ru", "", "Фильмы и сериалы", "theaters"),
+        ("Rutube", "https://rutube.ru", "", "Видеохостинг", "live-tv"),
+        ("HDRezka", "https://hdrezka.ag", "custom_hdrezka_banner.png", "Каталог кино", "movie-filter"),
+        ("ZONA", "https://w140.zona.plus", "custom_zona_banner.png", "Фильмы и сериалы", "local-movies"),
+        ("IPTV на Mac", f"menu:{BASE_URL}/msx/iptv/tv.json", "custom_iptv_banner.png", "Телеканалы", "tv"),
     ]
     items: list[dict[str, Any]] = []
-    for name, target, banner_file, desc in services:
+    for name, target, banner_file, desc, fallback_icon in services:
         action = target if target.startswith("menu:") else f"link:{target}"
         it: dict[str, Any] = {
             "title": name,
@@ -540,9 +539,9 @@ def build_apps_json() -> dict[str, Any]:
         }
         if banner_file and (BANNERS_DIR / banner_file).exists():
             it["image"] = f"{BASE_URL}/assets/banners/{banner_file}"
-            it["imageFiller"] = "cover"
+            it["imageFiller"] = "default"
         else:
-            it["icon"] = "open-in-browser"
+            it["icon"] = fallback_icon
         items.append(it)
 
     return {
@@ -565,21 +564,26 @@ def build_khujand_json() -> dict[str, Any]:
     items = [
         {
             "icon": "schedule",
-            "title": f"Худжанд · {now_str}",
-            "label": "Актуальные данные погоды и времени намаза (Ханафи)",
+            "label": f"Худжанд · {now_str}",
+            "stamp": "ТАДЖИКИСТАН",
         },
         {
             "icon": "wb-sunny",
-            "title": f"Погода: {w['temp']}°C · {w['desc']}",
-            "label": f"Влажность: {w['humidity']}% · Ветер: {w['wind']} м/с · Восход {w['sunrise']} / Закат {w['sunset']}",
+            "label": f"Погода: {w['temp']}°C · {w['desc']} · Ветер {w['wind']} м/с",
+            "stamp": f"Влажн. {w['humidity']}%",
+        },
+        {
+            "icon": "brightness-5",
+            "label": f"Восход {w['sunrise']} · Закат {w['sunset']}",
+            "stamp": "СОЛНЦЕ",
         },
     ]
     for pname, ptime in p.items():
         items.append(
             {
                 "icon": "access-time",
-                "title": f"{pname}: {ptime}",
-                "label": "Время намаза (Худжанд)",
+                "label": f"Намаз · {pname} (Ханафи)",
+                "stamp": ptime,
             }
         )
     return {
@@ -587,7 +591,7 @@ def build_khujand_json() -> dict[str, Any]:
         "headline": "Худжанд · Погода и Намаз",
         "background": f"{BASE_URL}/assets/wallpapers/001.jpg",
         "template": {
-            "type": "default",
+            "type": "button",
             "layout": "0,0,6,1",
             "color": "msx-glass",
         },
@@ -612,10 +616,10 @@ def build_iptv_category_json(slug: str, group_filter: str | None = None) -> dict
         "headline": f"{headline} ({len(channels)})",
         "background": f"{BASE_URL}/assets/wallpapers/002.jpg",
         "template": {
-            "type": "default",
-            "layout": "0,0,4,1",
+            "type": "separate",
+            "layout": "0,0,3,2",
+            "imageFiller": "default",
             "color": "msx-glass",
-            "iconSize": "small",
         },
         "items": items,
     }
@@ -634,8 +638,8 @@ def build_master_groups_json() -> dict[str, Any]:
         items.append(
             {
                 "icon": "folder",
-                "title": g,
-                "label": f"Каналов: {cnt}",
+                "label": g,
+                "stamp": str(cnt),
                 "action": f"content:{BASE_URL}/msx/iptv/master.json?group={qg}",
             }
         )
@@ -644,7 +648,7 @@ def build_master_groups_json() -> dict[str, Any]:
         "headline": f"Мастер плейлист · Группы ({len(sorted_groups)})",
         "background": f"{BASE_URL}/assets/wallpapers/002.jpg",
         "template": {
-            "type": "default",
+            "type": "button",
             "layout": "0,0,4,1",
             "color": "msx-glass",
         },
@@ -706,10 +710,10 @@ def build_search_results_json(q: str) -> dict[str, Any]:
         "headline": f"Поиск: «{q}» ({len(matched)})",
         "background": f"{BASE_URL}/assets/wallpapers/002.jpg",
         "template": {
-            "type": "default",
-            "layout": "0,0,4,1",
+            "type": "separate",
+            "layout": "0,0,3,2",
+            "imageFiller": "default",
             "color": "msx-glass",
-            "iconSize": "small",
         },
         "items": items,
     }
