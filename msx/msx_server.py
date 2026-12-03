@@ -484,34 +484,33 @@ def build_release_detail_json(title: str) -> dict[str, Any]:
         "headline": title,
         "caption": meta,
         "template": {
-            "type": "button",
+            "type": "control",
             "layout": "0,0,6,1",
             "color": "msx-glass",
         },
         "items": [
             {
                 "icon": "info-outline",
-                "title": "Описание",
-                "label": desc[:220] + ("..." if len(desc) > 220 else ""),
+                "label": desc[:140] + ("..." if len(desc) > 140 else ""),
             },
             {
                 "icon": "play-circle-filled",
-                "title": "Найти в VK Видео",
+                "label": "Найти в VK Видео",
                 "action": f"link:https://vkvideo.ru/?q={q}",
             },
             {
                 "icon": "ondemand-video",
-                "title": "Найти в YouTube",
+                "label": "Найти в YouTube",
                 "action": f"link:https://www.youtube.com/results?search_query={q}",
             },
             {
                 "icon": "movie",
-                "title": "Открыть на Кинопоиске",
+                "label": "Открыть на Кинопоиске",
                 "action": f"link:https://www.kinopoisk.ru/index.php?kp_query={q}",
             },
             {
                 "icon": "search",
-                "title": "Найти в Google",
+                "label": "Найти в Google",
                 "action": f"link:https://www.google.com/search?q={q}+смотреть+онлайн",
             },
         ],
@@ -565,25 +564,25 @@ def build_khujand_json() -> dict[str, Any]:
         {
             "icon": "schedule",
             "label": f"Худжанд · {now_str}",
-            "stamp": "ТАДЖИКИСТАН",
+            "extensionLabel": "Таджикистан",
         },
         {
             "icon": "wb-sunny",
-            "label": f"Погода: {w['temp']}°C · {w['desc']} · Ветер {w['wind']} м/с",
-            "stamp": f"Влажн. {w['humidity']}%",
+            "label": f"Погода: {w['temp']}°C · {w['desc']}",
+            "extensionLabel": f"{w['wind']} м/с · {w['humidity']}%",
         },
         {
             "icon": "brightness-5",
-            "label": f"Восход {w['sunrise']} · Закат {w['sunset']}",
-            "stamp": "СОЛНЦЕ",
+            "label": "Солнце (Восход / Закат)",
+            "extensionLabel": f"{w['sunrise']} / {w['sunset']}",
         },
     ]
     for pname, ptime in p.items():
         items.append(
             {
                 "icon": "access-time",
-                "label": f"Намаз · {pname} (Ханафи)",
-                "stamp": ptime,
+                "label": f"Намаз · {pname}",
+                "extensionLabel": ptime,
             }
         )
     return {
@@ -591,7 +590,7 @@ def build_khujand_json() -> dict[str, Any]:
         "headline": "Худжанд · Погода и Намаз",
         "background": f"{BASE_URL}/assets/wallpapers/001.jpg",
         "template": {
-            "type": "button",
+            "type": "control",
             "layout": "0,0,6,1",
             "color": "msx-glass",
         },
@@ -639,7 +638,7 @@ def build_master_groups_json() -> dict[str, Any]:
             {
                 "icon": "folder",
                 "label": g,
-                "stamp": str(cnt),
+                "extensionLabel": str(cnt),
                 "action": f"content:{BASE_URL}/msx/iptv/master.json?group={qg}",
             }
         )
@@ -648,7 +647,7 @@ def build_master_groups_json() -> dict[str, Any]:
         "headline": f"Мастер плейлист · Группы ({len(sorted_groups)})",
         "background": f"{BASE_URL}/assets/wallpapers/002.jpg",
         "template": {
-            "type": "button",
+            "type": "control",
             "layout": "0,0,4,1",
             "color": "msx-glass",
         },
@@ -661,29 +660,29 @@ def build_search_prompt_json() -> dict[str, Any]:
         "type": "list",
         "headline": "Поиск каналов",
         "template": {
-            "type": "button",
-            "layout": "0,0,6,1",
+            "type": "control",
+            "layout": "0,0,12,1",
             "color": "msx-glass",
         },
         "items": [
             {
                 "icon": "search",
-                "title": "Ввести название канала...",
+                "label": "Ввести название канала...",
                 "action": f"input:search|{BASE_URL}/msx/search.json?q={{INPUT}}",
             },
             {
                 "icon": "tv",
-                "title": "Быстрый фильтр: Первый / Россия / НТВ / ТНТ / СТС",
+                "label": "Быстрый фильтр: Первый / Россия / НТВ / ТНТ / СТС",
                 "action": f"content:{BASE_URL}/msx/search.json?q=Россия",
             },
             {
                 "icon": "sports-soccer",
-                "title": "Быстрый фильтр: Матч / Спорт / UFC",
+                "label": "Быстрый фильтр: Матч / Спорт / UFC",
                 "action": f"content:{BASE_URL}/msx/search.json?q=Матч",
             },
             {
                 "icon": "movie",
-                "title": "Быстрый фильтр: Кино / ТВ1000 / VIP",
+                "label": "Быстрый фильтр: Кино / ТВ1000 / VIP",
                 "action": f"content:{BASE_URL}/msx/search.json?q=Кино",
             },
         ],
